@@ -1,3 +1,11 @@
 spring:
   application:
     name: wahala-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/wahala
+    username: postgres
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
