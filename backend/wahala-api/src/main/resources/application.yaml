@@ -9,3 +9,24 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+wahala:
+  auth:
+    mode: dev
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:}
+  cors:
+    allowed-origins: http://localhost:5173
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    upload-preset: ${CLOUDINARY_UPLOAD_PRESET:}
+  rate-limit:
+    enabled: true
+    reads-per-minute-user: 300
+    reads-per-minute-ip: 1200
+    writes-per-minute-user: 60
+    writes-per-minute-ip: 30
+  media:
+    video-enabled: false

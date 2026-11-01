@@ -2,7 +2,9 @@ package com.wahala.wahala_api.story;
 
 import com.wahala.wahala_api.user.User;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -12,8 +14,6 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Story {
 
     @Id
@@ -21,29 +21,41 @@ public class Story {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = false)
     private String body;
 
-    @Column(name = "media_url", length = 500)
+    @Column(name = "media_url")
     private String mediaUrl;
 
-    @Column(name = "lesson_tag", length = 50)
+    @Column(name = "lesson_tag")
     private String lessonTag;
 
-    private Double lat;
+    @Column(name = "media_type")
+    private String mediaType;
 
+    @Column(name = "media_duration_s")
+    private Integer mediaDurationSeconds;
+
+    @Column(name = "circle_id")
+    private UUID circleId;
+
+    @Column(name = "event_id")
+    private UUID eventId;
+
+    private Double lat;
     private Double lng;
+
+    @Column(nullable = false)
+    private boolean hidden;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @PrePersist
     void onCreate() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
+        if (createdAt == null) createdAt = Instant.now();
     }
 }

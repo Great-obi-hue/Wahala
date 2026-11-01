@@ -1,93 +1,119 @@
 package com.wahala.wahala_api.story;
 
-import com.wahala.wahala_api.user.User;
-import com.wahala.wahala_api.user.UserRepository;
+import com.wahala.wahala_api.auth.CurrentUser;
+import com.wahala.wahala_api.story.Dtos.*;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/stories")
-@RequiredArgsConstructor
 public class StoryController {
 
-    private final StoryRepository storyRepository;
-    private final UserRepository userRepository;
+    private final StoryService service;
+    private final CurrentUser current;
 
-    public record CreateStoryRequest(
-            @NotNull UUID userId,
-            @NotBlank @Size(max = 2000) String body,
-            String mediaUrl,
-            String lessonTag,
-            Double lat,
-            Double lng) {}
-
-    public record StoryResponse(
-            UUID id,
-            UUID userId,
-            String authorName,
-            String body,
-            String mediaUrl,
-            String lessonTag,
-            Double lat,
-            Double lng,
-            Instant createdAt) {
-
-        static StoryResponse from(Story s) {
-            return new StoryResponse(
-                    s.getId(),
-                    s.getUser().getId(),
-                    s.getUser().getDisplayName(),
-                    s.getBody(),
-                    s.getMediaUrl(),
-                    s.getLessonTag(),
-                    s.getLat(),
-                    s.getLng(),
-                    s.getCreatedAt());
-        }
+    public StoryController(StoryService service, CurrentUser current) {
+        this.service = service;
+        this.current = current;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StoryResponse create(@Valid @RequestBody CreateStoryRequest request) {
-        User author = userRepository.findById(request.userId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-
-        Story story = Story.builder()
-                .user(author)
-                .body(request.body())
-                .mediaUrl(request.mediaUrl())
-                .lessonTag(request.lessonTag())
-                .lat(request.lat())
-                .lng(request.lng())
-                .build();
-
-        return StoryResponse.from(storyRepository.save(story));
+    public StoryResponse create(@Valid @RequestBody CreateStoryRequest req) {
+        return service.create(current.require(), req);
     }
 
     @GetMapping
-    public List<StoryResponse> feed(
-            @RequestParam(required = false) String lesson,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+    public ResponseEntity<CursorPage<StoryResponse>> feed(@RequestParam(required = false) String lesson,
+                                                          @RequestParam(required = false) String cursor,
+                                                          @RequestParam(defaultValue = "20") int size) {
+        var viewer = current.findId();
+        var page = service.feed(lesson, cursor, size, viewer);
+        // Requests with no sign-in token are the same for everyone, so a CDN may keep them for a few seconds.
+        // Front end tip: fetch the feed WITHOUT the token, then call /my-state with it.
+        return viewer.isEmpty()
+                ? ResponseEntity.ok().cacheControl(CacheControl.maxAge(10, TimeUnit.SECONDS).cachePublic()).body(page)
+                : ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(page);
+    }
 
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50));
+    /** Body {"ids":[...]} (max 100): which of these has the signed-in user tapped "Mistake saved me" on / saved? */
+    @PostMapping("/my-state")
+    public Map<UUID, ViewerState> myState(@Valid @RequestBody MyStateRequest req) {
+        return current.find().map(u -> service.myState(u, req.ids())).orElse(Map.of());
+    }
 
-        Page<Story> stories = (lesson == null || lesson.isBlank())
-                ? storyRepository.findAllByOrderByCreatedAtDesc(pageable)
-                : storyRepository.findByLessonTagIgnoreCaseOrderByCreatedAtDesc(lesson, pageable);
+    @GetMapping("/{id}")
+    public StoryResponse get(@PathVariable UUID id) {
+        return service.get(id, current.findId());
+    }
 
-        return stories.map(StoryResponse::from).getContent();
+    @GetMapping("/user/{userId}")
+    public CursorPage<StoryResponse> byUser(@PathVariable UUID userId,
+                                            @RequestParam(required = false) String cursor,
+                                            @RequestParam(defaultValue = "20") int size) {
+        return service.byUser(userId, cursor, size, current.findId());
+    }
+
+    @GetMapping("/circle/{circleId}")
+    public CursorPage<StoryResponse> byCircle(@PathVariable UUID circleId,
+                                              @RequestParam(required = false) String cursor,
+                                              @RequestParam(defaultValue = "20") int size) {
+        return service.byCircle(circleId, cursor, size, current.findId());
+    }
+
+    @GetMapping("/event/{eventId}")
+    public CursorPage<StoryResponse> byEvent(@PathVariable UUID eventId,
+                                             @RequestParam(required = false) String cursor,
+                                             @RequestParam(defaultValue = "20") int size) {
+        return service.byEvent(eventId, cursor, size, current.findId());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) {
+        service.delete(id, current.require());
+    }
+
+    // "Mistake saved me" - PUT = on, DELETE = off. Safe to repeat.
+    @PutMapping("/{id}/mistake-saved-me")
+    public ActionResult mistakeSavedMe(@PathVariable UUID id) {
+        return service.setMistakeSavedMe(id, current.require(), true);
+    }
+
+    @DeleteMapping("/{id}/mistake-saved-me")
+    public ActionResult undoMistakeSavedMe(@PathVariable UUID id) {
+        return service.setMistakeSavedMe(id, current.require(), false);
+    }
+
+    // Save to my lessons - PUT = save, DELETE = unsave.
+    @PutMapping("/{id}/save")
+    public ActionResult save(@PathVariable UUID id) {
+        return service.setSaved(id, current.require(), true);
+    }
+
+    @DeleteMapping("/{id}/save")
+    public ActionResult unsave(@PathVariable UUID id) {
+        return service.setSaved(id, current.require(), false);
+    }
+
+    // Comments (loaded only when the comment icon is tapped)
+    @GetMapping("/{id}/comments")
+    public PageResponse<CommentResponse> comments(@PathVariable UUID id,
+                                                  @RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "30") int size) {
+        return service.comments(id, page, size, current.findId());
+    }
+
+    @PostMapping("/{id}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentResponse addComment(@PathVariable UUID id, @Valid @RequestBody CreateCommentRequest req) {
+        return service.addComment(id, current.require(), req);
     }
 }
