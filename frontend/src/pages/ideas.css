@@ -1,0 +1,13 @@
+.idea { display: flex; gap: 14px; align-items: flex-start; }
+.vote { flex: none; width: 54px; padding: 8px 0; border-radius: 14px; border: 1.5px solid var(--line); background: var(--s2); color: var(--tx2); display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; transition: all .15s; }
+.vote:hover { border-color: var(--accent); color: var(--tx); }
+.vote.on { background: var(--btn); border-color: var(--btn); color: #fff; }
+.vote .arrow { font-size: 14px; line-height: 1; }
+.idea-body { min-width: 0; flex: 1; }
+.idea-body h3 { margin: 0 0 4px; font-size: 16px; }
+.idea-body p { margin: 0 0 8px; color: var(--tx2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.status { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--s3); color: var(--tx2); }
+.status.PLANNED { background: var(--saffron); color: #1D1830; }
+.status.DONE { background: var(--gn); color: #0F0D24; }
+.status.DECLINED { background: var(--rd); color: #fff; }
+.admin-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }

@@ -1,5 +1,6 @@
 package com.wahala.wahala_api.notification;
 
+import com.wahala.wahala_api.push.PushService;
 import com.wahala.wahala_api.story.Dtos.Author;
 import com.wahala.wahala_api.user.User;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,9 +21,11 @@ public class NotificationService {
                                        String text, Instant createdAt, boolean read) {}
 
     private final JdbcClient jdbc;
+    private final PushService push;
 
-    public NotificationService(JdbcClient jdbc) {
+    public NotificationService(JdbcClient jdbc, PushService push) {
         this.jdbc = jdbc;
+        this.push = push;
     }
 
     /** actorId may be null (e.g. a badge). Never notifies you about your own actions. */
@@ -41,10 +44,38 @@ public class NotificationService {
         }
         String snippet = text == null ? null : (text.length() > 120 ? text.substring(0, 117) + "..." : text);
         // the unique index on MISTAKE_SAVED_ME means toggling the button never spams the author
-        jdbc.sql("INSERT INTO notifications (user_id, type, actor_id, ref_id, preview) VALUES (:u, :t, :a, :r, :x) "
+        int inserted = jdbc.sql("INSERT INTO notifications (user_id, type, actor_id, ref_id, preview) VALUES (:u, :t, :a, :r, :x) "
                         + "ON CONFLICT DO NOTHING")
                 .param("u", userId).param("t", type).param("a", actorId).param("r", refId).param("x", snippet)
                 .update();
+        if (inserted > 0) pushFor(userId, type, actorId, refId, snippet); // also reach them outside the app
+    }
+
+    /** A chat message: pushed to the phone, but not stored in the bell (chats have their own unread count). */
+    public void pushMessage(UUID toUser, String fromName, UUID conversationId, String body) {
+        boolean on = jdbc.sql("SELECT COALESCE((SELECT notify_messages FROM user_settings WHERE user_id = :u), TRUE)")
+                .param("u", toUser).query(Boolean.class).single();
+        if (!on) return;
+        String b = body == null ? "" : (body.length() > 100 ? body.substring(0, 97) + "..." : body);
+        push.send(toUser, fromName, b, "/chat/" + conversationId);
+    }
+
+    private void pushFor(UUID userId, String type, UUID actorId, UUID refId, String snippet) {
+        String who = actorId == null ? "Someone"
+                : jdbc.sql("SELECT display_name FROM users WHERE id = :a").param("a", actorId)
+                .query(String.class).optional().orElse("Someone");
+        String title;
+        String path;
+        switch (type) {
+            case "COMMENT" -> { title = who + " commented on your story"; path = "/story/" + refId; }
+            case "REPLY" -> { title = who + " replied to your comment"; path = "/story/" + refId; }
+            case "MISTAKE_SAVED_ME" -> { title = who + " says your story saved them from a mistake"; path = "/story/" + refId; }
+            case "MESSAGE_REQUEST" -> { title = who + " sent you a message request"; path = "/chat"; }
+            case "EVENT_VERIFIED" -> { title = "Your event is now verified"; path = "/events/" + refId; }
+            case "BADGE" -> { title = "You earned a badge"; path = "/me"; }
+            default -> { title = "Wahala"; path = "/notifications"; }
+        }
+        push.send(userId, title, snippet, path);
     }
 
     @Transactional(readOnly = true)

@@ -1,28 +1,117 @@
-function timeAgo(iso) {
-  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
-}
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api'
+import { useAuth, useRequireLogin } from '../auth/AuthContext.jsx'
+import { timeAgo } from '../utils'
+import Comments from './Comments.jsx'
+import Icon from './Icon.jsx'
+import ReportDialog from './ReportDialog.jsx'
+import { Avatar, TagPill } from './ui.jsx'
 
-export default function StoryCard({ story }) {
-  const initial = story.authorName?.charAt(0).toUpperCase() ?? '?'
+export default function StoryCard({ story, onChange, onDeleted, startOpen = false }) {
+  const { me } = useAuth()
+  const need = useRequireLogin()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(startOpen) // comments stay hidden until the icon is tapped
+  const [menu, setMenu] = useState(false)
+  const [report, setReport] = useState(false)
+  const [error, setError] = useState('')
+  const [pop, setPop] = useState(false)
+  const mine = me && story.author?.id === me.id
+
+  const patch = (p) => onChange?.({ ...story, ...p })
+
+  async function toggle(kind) {
+    if (!need()) return
+    const on = kind === 'msm' ? story.mistakeSavedByMe : story.savedByMe
+    const path = `/stories/${story.id}/${kind === 'msm' ? 'mistake-saved-me' : 'save'}`
+    // optimistic
+    if (kind === 'msm') patch({ mistakeSavedByMe: !on, mistakeSavedMeCount: story.mistakeSavedMeCount + (on ? -1 : 1) })
+    else patch({ savedByMe: !on, savedCount: story.savedCount + (on ? -1 : 1) })
+    try {
+      const res = on ? await api.del(path) : await api.put(path)
+      if (res) {
+        if (kind === 'msm') patch({ mistakeSavedByMe: res.active, mistakeSavedMeCount: res.count })
+        else patch({ savedByMe: res.active, savedCount: res.count })
+      }
+    } catch (e) {
+      setError(e.message)
+      if (kind === 'msm') patch({ mistakeSavedByMe: on, mistakeSavedMeCount: story.mistakeSavedMeCount })
+      else patch({ savedByMe: on, savedCount: story.savedCount })
+    }
+  }
+
+  function doubleTap() {
+    setPop(true)
+    setTimeout(() => setPop(false), 700)
+    if (!story.mistakeSavedByMe) toggle('msm')
+  }
+
+  async function remove() {
+    if (!window.confirm('Delete this story?')) return
+    try {
+      await api.del(`/stories/${story.id}`)
+      onDeleted?.(story.id)
+    } catch (e) {
+      setError(e.message)
+    }
+    setMenu(false)
+  }
 
   return (
-    <article className="story-card">
-      <header className="story-header">
-        <div className="avatar">{initial}</div>
-        <div>
-          <div className="author">{story.authorName}</div>
-          <div className="time">{timeAgo(story.createdAt)}</div>
+    <article className="card story">
+      <header className="story-head">
+        <Link to={`/u/${story.author.id}`}><Avatar user={story.author} size={44} ring /></Link>
+        <div className="grow">
+          <Link to={`/u/${story.author.id}`} className="author">{story.author.displayName}</Link>
+          <div className="mu small-text">{[story.author.city, timeAgo(story.createdAt)].filter(Boolean).join(' · ')}</div>
         </div>
-        {story.lessonTag && <span className="tag">{story.lessonTag}</span>}
+        <TagPill tag={story.lessonTag} />
+        <div className="rel">
+          <button className="icon-btn" onClick={() => setMenu((m) => !m)} aria-label="More"><Icon name="dots" /></button>
+          {menu && (
+            <div className="menu" onMouseLeave={() => setMenu(false)}>
+              <button onClick={() => { setMenu(false); navigate(`/story/${story.id}`) }}>Open</button>
+              {mine ? (
+                <button onClick={remove}>Delete</button>
+              ) : (
+                <button onClick={() => { setMenu(false); if (need()) setReport(true) }}>Report</button>
+              )}
+            </div>
+          )}
+        </div>
       </header>
+
       <p className="story-body">{story.body}</p>
-      {story.mediaUrl && <img className="story-media" src={story.mediaUrl} alt="" />}
+
+      {story.mediaUrl && story.mediaType === 'IMAGE' && (
+        <div className="story-media" onDoubleClick={doubleTap}>
+          <img className="story-img" src={story.mediaThumbUrl || story.mediaUrl} alt="" loading="lazy" />
+          {pop && <span className="pop"><Icon name="bulb" size={96} fill /></span>}
+        </div>
+      )}
+      {story.mediaUrl && story.mediaType === 'AUDIO' && (
+        <audio className="story-audio" controls preload="none" src={story.mediaUrl} />
+      )}
+
+      <div className="actions">
+        <button className={`act msm ${story.mistakeSavedByMe ? 'on' : ''}`} onClick={() => toggle('msm')}>
+          <Icon name="bulb" size={20} fill={story.mistakeSavedByMe} />
+          <span>Mistake saved me</span>
+          <b>{story.mistakeSavedMeCount}</b>
+        </button>
+        <button className={`act ${open ? 'on-soft' : ''}`} onClick={() => setOpen((o) => !o)} aria-label="Comments" aria-expanded={open}>
+          <Icon name="comment" size={20} />
+          <b>{story.commentCount}</b>
+        </button>
+        <button className={`act ${story.savedByMe ? 'on' : ''}`} onClick={() => toggle('save')} aria-label="Save">
+          <Icon name="save" size={20} fill={story.savedByMe} />
+          <b>{story.savedCount}</b>
+        </button>
+      </div>
+      {error && <div className="error-note">{error}</div>}
+      {open && <Comments storyId={story.id} onCountChange={(d) => patch({ commentCount: Math.max(0, story.commentCount + d) })} />}
+      {report && <ReportDialog targetType="STORY" targetId={story.id} onClose={() => setReport(false)} />}
     </article>
   )
 }

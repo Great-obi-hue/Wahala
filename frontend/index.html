@@ -1,10 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="theme-color" content="#09090F" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Wahala</title>
+    <script>
+      // Set the colour theme before the first paint so there is no flash.
+      try {
+        var p = localStorage.getItem('wahala.theme') || 'auto'
+        var light = p === 'light' || (p === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches)
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+        if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAFAFC')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -88,6 +88,8 @@ public class ChatService {
         insertMessage(id, me.getId(), req.message().trim(), null);
         if ("PENDING".equals(status)) {
             notifications.notify(other, "MESSAGE_REQUEST", me.getId(), id, req.message().trim());
+        } else {
+            notifications.pushMessage(other, me.getDisplayName(), id, req.message().trim());
         }
         return summary(id, me.getId());
     }
@@ -110,8 +112,13 @@ public class ChatService {
                 jdbc.sql("UPDATE conversations SET status = 'ACTIVE' WHERE id = :c").param("c", conversationId).update();
             }
         }
-        return insertMessage(conversationId, me.getId(), req.body().trim(),
+        MessageResponse sent = insertMessage(conversationId, me.getId(), req.body().trim(),
                 req.mediaUrl() == null || req.mediaUrl().isBlank() ? null : req.mediaUrl());
+        boolean firstRequestMessage = "PENDING".equals(c.status()) && c.requestedBy().equals(me.getId());
+        if (!firstRequestMessage) { // that one was already announced as a message request
+            notifications.pushMessage(other, me.getDisplayName(), conversationId, req.body().trim());
+        }
+        return sent;
     }
 
     @Transactional
