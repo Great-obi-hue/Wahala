@@ -75,7 +75,7 @@ export default function LocationPicker({ value, onChange }) {
   }, [theme.resolved])
 
   async function search(e) {
-    e.preventDefault()
+    e?.preventDefault?.()
     if (!q.trim()) return
     setBusy(true); setError(''); setResults([])
     try {
@@ -95,10 +95,15 @@ export default function LocationPicker({ value, onChange }) {
 
   return (
     <div className="picker">
-      <form className="searchbar" onSubmit={search}>
-        <input placeholder="Search a place, e.g. UNILAG main gate" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn small" disabled={busy}>{busy ? '…' : 'Search'}</button>
-      </form>
+      <div className="searchbar">
+        <input
+          placeholder="Search a place, e.g. UNILAG main gate"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') search(e) }}
+        />
+        <button type="button" className="btn small" disabled={busy} onClick={search}>{busy ? '…' : 'Search'}</button>
+      </div>
       {error && <div className="mu small-text">{error}</div>}
       {results.length > 0 && (
         <div className="results">
