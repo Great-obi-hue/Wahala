@@ -21,13 +21,16 @@ function qs(params) {
   return s ? `?${s}` : ''
 }
 
+// In dev the Vite proxy forwards /api. In production set VITE_API_URL to the live backend address (no trailing slash).
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+
 async function request(method, path, { body, params, anon } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (!anon) Object.assign(headers, await authProvider())
   let res
   try {
-    res = await fetch(`/api${path}${qs(params)}`, {
+    res = await fetch(`${API_BASE}/api${path}${qs(params)}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
