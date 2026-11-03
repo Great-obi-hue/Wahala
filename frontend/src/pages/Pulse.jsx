@@ -77,8 +77,11 @@ export default function Pulse() {
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
 
+  const userMoved = useRef(false) // once you post or pick something, a late GPS fix must not yank the map away
+  const loadId = useRef(0)
+
   useEffect(() => {
-    getPosition().then(setCenter).catch(() => {})
+    getPosition().then((p) => { if (!userMoved.current) setCenter(p) }).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -88,8 +91,15 @@ export default function Pulse() {
       center: [LAGOS.lng, LAGOS.lat],
       zoom: 11,
       attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
     })
     map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    // Google-Maps style: drag to move, wheel / pinch / double-tap to zoom, plus "my location" and full screen.
+    map.current.scrollZoom.setWheelZoomRate(1 / 600)
+    map.current.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right')
+    map.current.addControl(new maplibregl.FullscreenControl(), 'top-right')
     return () => map.current.remove()
   }, [])
 
@@ -106,14 +116,16 @@ export default function Pulse() {
   }, [center])
 
   async function load() {
+    const id = ++loadId.current // an older, slower answer must never overwrite a newer one
     setLoading(true)
     setError('')
     try {
-      setEvents(await api.get('/events/nearby', { params: { lat: center.lat, lng: center.lng, radiusKm: 15, status, limit: 50 } }))
+      const list = await api.get('/events/nearby', { params: { lat: center.lat, lng: center.lng, radiusKm: 50, status, limit: 100 } })
+      if (id === loadId.current) setEvents(list)
     } catch (e) {
-      setError(e.message)
+      if (id === loadId.current) setError(e.message)
     } finally {
-      setLoading(false)
+      if (id === loadId.current) setLoading(false)
     }
   }
   useEffect(() => {
@@ -188,7 +200,7 @@ export default function Pulse() {
           </div>
         ))}
       </div>
-      {adding && <NewEvent center={center} onClose={() => setAdding(false)} onCreated={() => { setAdding(false); load() }} />}
+      {adding && <NewEvent center={center} onClose={() => setAdding(false)} onCreated={(ev) => { userMoved.current = true; setAdding(false); setStatus('all'); if (ev?.lat != null && ev?.lng != null) setCenter({ lat: ev.lat, lng: ev.lng }); else load() }} />}
     </>
   )
 }

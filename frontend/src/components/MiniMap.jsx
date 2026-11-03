@@ -37,8 +37,15 @@ export default function MiniMap({ lat, lng, live, verified, route, origin }) {
       center: [lng, lat],
       zoom: 15,
       attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
     })
     map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    // Google-Maps style: drag to move, wheel / pinch / double-tap to zoom, plus "my location" and full screen.
+    map.current.scrollZoom.setWheelZoomRate(1 / 600)
+    map.current.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right')
+    map.current.addControl(new maplibregl.FullscreenControl(), 'top-right')
     const pin = document.createElement('div')
     pin.className = `pin ${live ? 'live' : ''} ${verified ? 'verified' : ''}`
     new maplibregl.Marker({ element: pin }).setLngLat([lng, lat]).addTo(map.current)
