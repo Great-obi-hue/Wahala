@@ -343,3 +343,15 @@ label { font-size: 13px; color: var(--tx2); font-weight: 600; }
 /* Nothing may push the page wider than the screen. */
 html, body { max-width: 100%; overflow-x: clip; }
 img, video, canvas, svg { max-width: 100%; }
+
+/* Story action row: keep "Mistake saved me" on one line and let the small buttons tighten on phones. */
+.act span { white-space: nowrap; }
+.act.msm { flex: 0 1 auto; white-space: nowrap; }
+@media (max-width: 480px) {
+  .actions { gap: 0; }
+  .act { padding: 8px 7px; gap: 4px; }
+  .act.msm { padding: 8px 12px; font-size: 12.5px; }
+}
+@media (max-width: 360px) {
+  .act.msm { font-size: 12px; padding: 8px 10px; }
+}
