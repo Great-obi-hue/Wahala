@@ -91,6 +91,7 @@ export default function Layout() {
                 <Icon name="bell" />
                 <Badge n={counts.bell} />
               </NavLink>
+              <NavLink to="/me" className="icon-btn top-me" aria-label="Your profile"><Avatar user={me} size={30} /></NavLink>
             </>
           ) : (
             <button className="btn small" onClick={() => navigate('/login')}>Log in</button>
@@ -106,7 +107,7 @@ export default function Layout() {
         <NavLink to="/lessons" className="tab"><Icon name="book" /><span>Lessons</span></NavLink>
         <button className="tab-plus" aria-label="Share a lesson" onClick={() => navigate('/post')}><Icon name="plus" size={26} /></button>
         <NavLink to="/pulse" className="tab"><Icon name="pin" /><span>Pulse</span></NavLink>
-        <NavLink to="/me" className="tab"><Icon name="user" /><span>Me</span></NavLink>
+        <NavLink to="/circles" className="tab"><Icon name="users" /><span>Circles</span></NavLink>
       </nav>
     </div>
   )
