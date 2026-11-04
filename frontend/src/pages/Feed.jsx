@@ -12,7 +12,7 @@ export default function Feed() {
           <button key={c.id} className={`pill ${lesson === c.id ? 'on' : ''}`} onClick={() => setLesson(c.id)}>{c.label}</button>
         ))}
       </div>
-      <StoryList path="/stories" params={{ lesson }} />
+      <StoryList path="/stories" params={{ lesson }} live />
     </>
   )
 }

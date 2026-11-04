@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useCursorFeed } from '../hooks'
+import { useCursorFeed, usePolling } from '../hooks'
+import './newpill.css'
 import StoryCard from './StoryCard.jsx'
 import { Empty, ErrorNote, Spinner } from './ui.jsx'
 
@@ -9,13 +10,31 @@ import { Empty, ErrorNote, Spinner } from './ui.jsx'
  * path: '/stories' or '/stories/user/ID' ... ; params: extra query params.
  * Fetches anonymously first (cacheable), then asks /my-state for this person's taps.
  */
-export default function StoryList({ path = '/stories', params, deps = [], empty }) {
+export default function StoryList({ path = '/stories', params, deps = [], empty, live = false }) {
   const { me } = useAuth()
   const feed = useCursorFeed(
     (cursor) => api.get(path, { anon: true, params: { ...params, cursor, size: 15 } }),
     [path, JSON.stringify(params), ...deps],
   )
   const { items, setItems } = feed
+  const [fresh, setFresh] = useState(false)
+
+  // Live feed: every 45 s (only while the app is open and visible) peek at the newest story.
+  // If it is one we do not have, offer a "New stories" button instead of moving the page under the reader.
+  usePolling(async () => {
+    if (feed.loading || feed.error) return
+    try {
+      const page = await api.get(path, { anon: true, params: { ...params, size: 1, t: Date.now() } })
+      const top = page.content?.[0]
+      if (top && !items.some((s) => s.id === top.id)) setFresh(true)
+    } catch { /* offline or asleep: try again next time */ }
+  }, 45000, live)
+
+  function showFresh() {
+    setFresh(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    feed.reload()
+  }
 
   // Layer the viewer's own state on top of whatever has not been decorated yet.
   const missing = me ? items.filter((s) => s._state === undefined).map((s) => s.id) : []
@@ -35,6 +54,7 @@ export default function StoryList({ path = '/stories', params, deps = [], empty 
 
   return (
     <div className="story-list">
+      {fresh && <button className="new-pill" onClick={showFresh}>New stories · tap to see</button>}
       {items.map((s) => (
         <StoryCard
           key={s.id}
