@@ -62,12 +62,6 @@ export default function Lightbox({ src, type = 'image', download = false, onClos
   return (
     <div className="lb" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lb-bar" onClick={(e) => e.stopPropagation()}>
-        {!isVideo && (
-          <>
-            <button className="lb-btn" onClick={() => zoomTo(z - 0.5)} aria-label="Zoom out"><Icon name="minus" size={20} /></button>
-            <button className="lb-btn" onClick={() => zoomTo(z + 0.5)} aria-label="Zoom in"><Icon name="plus" size={20} /></button>
-          </>
-        )}
         {download && (
           <a className="lb-btn" href={downloadUrl(src)} download target="_blank" rel="noopener noreferrer" aria-label="Download">
             <Icon name="download" size={20} />
