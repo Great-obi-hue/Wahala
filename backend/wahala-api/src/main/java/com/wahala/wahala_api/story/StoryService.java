@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StoryService {
 
     public static final Set<String> LESSON_TAGS =
-            Set.of("scam", "money", "transport", "campus", "relationships");
+            Set.of("scam", "money", "transport", "campus", "relationships", "random");
 
     private final StoryRepository stories;
     private final CommentRepository comments;
