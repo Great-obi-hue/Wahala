@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import StoryList from '../components/StoryList.jsx'
+import Lightbox from '../components/Lightbox.jsx'
 import ReportDialog from '../components/ReportDialog.jsx'
 import { Avatar, Empty, ErrorNote, PageHeader, Spinner } from '../components/ui.jsx'
 
@@ -14,6 +15,7 @@ export default function Profile({ self }) {
   const [p, setP] = useState(null)
   const [error, setError] = useState('')
   const [report, setReport] = useState(false)
+  const [photo, setPhoto] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -34,7 +36,12 @@ export default function Profile({ self }) {
     <>
       <PageHeader title={mine ? 'Me' : 'Profile'} back={!self} right={mine && <Link className="btn small ghost" to="/settings">Settings</Link>} />
       <div className="card profile">
-        <Avatar user={p} size={92} ring />
+        {p.avatarUrl ? (
+          <button type="button" onClick={() => setPhoto(true)} aria-label="View photo" style={{ background: 'none', border: 0, padding: 0, cursor: 'zoom-in' }}>
+            <Avatar user={p} size={92} ring />
+          </button>
+        ) : <Avatar user={p} size={92} ring />}
+        {photo && <Lightbox src={p.avatarUrl} onClose={() => setPhoto(false)} />}
         <h2>{p.displayName}</h2>
         {p.city && <div className="mu">{p.city}</div>}
         {p.bio && <p>{p.bio}</p>}

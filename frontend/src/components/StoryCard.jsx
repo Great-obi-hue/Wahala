@@ -5,6 +5,7 @@ import { useAuth, useRequireLogin } from '../auth/AuthContext.jsx'
 import { timeAgo } from '../utils'
 import Comments from './Comments.jsx'
 import Icon from './Icon.jsx'
+import Lightbox from './Lightbox.jsx'
 import ReportDialog from './ReportDialog.jsx'
 import { Avatar, TagPill } from './ui.jsx'
 
@@ -18,6 +19,7 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
   const [error, setError] = useState('')
   const [pop, setPop] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [view, setView] = useState(false)
   const mine = me && story.author?.id === me.id
 
   const patch = (p) => onChange?.({ ...story, ...p })
@@ -108,10 +110,11 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
 
       {story.mediaUrl && story.mediaType === 'IMAGE' && (
         <div className="story-media" onDoubleClick={doubleTap}>
-          <img className="story-img" src={story.mediaThumbUrl || story.mediaUrl} alt="" loading="lazy" />
+          <img className="story-img" src={story.mediaThumbUrl || story.mediaUrl} alt="" loading="lazy" onClick={() => setView(true)} style={{ cursor: 'zoom-in' }} />
           {pop && <span className="pop"><Icon name="bulb" size={96} fill /></span>}
         </div>
       )}
+      {view && <Lightbox src={story.mediaUrl} type="image" download onClose={() => setView(false)} />}
       {story.mediaUrl && story.mediaType === 'AUDIO' && (
         <audio className="story-audio" controls preload="none" src={story.mediaUrl} />
       )}

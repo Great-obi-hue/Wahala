@@ -31,6 +31,7 @@ export const LESSONS = [
   { id: 'money', label: 'Money', emoji: '💸' },
   { id: 'transport', label: 'Transport', emoji: '🚌' },
   { id: 'campus', label: 'Campus', emoji: '🎓' },
+  { id: 'random', label: 'Random', emoji: '🎲' },
 ]
 
 export const LAGOS = { lat: 6.5244, lng: 3.3792 }
