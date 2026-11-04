@@ -17,6 +17,7 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
   const [report, setReport] = useState(false)
   const [error, setError] = useState('')
   const [pop, setPop] = useState(false)
+  const [copied, setCopied] = useState(false)
   const mine = me && story.author?.id === me.id
 
   const patch = (p) => onChange?.({ ...story, ...p })
@@ -45,6 +46,27 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
     setPop(true)
     setTimeout(() => setPop(false), 700)
     if (!story.mistakeSavedByMe) toggle('msm')
+  }
+
+  /** Phones open the share sheet (WhatsApp, X, Messages...). Computers copy the link. */
+  async function share() {
+    const url = `${window.location.origin}/story/${story.id}`
+    const text = story.body.length > 110 ? story.body.slice(0, 107) + '...' : story.body
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'A lesson on Wahala', text, url })
+        return
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return // they closed the share sheet
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Copy this link', url)
+    }
   }
 
   async function remove() {
@@ -107,6 +129,10 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
         <button className={`act ${story.savedByMe ? 'on' : ''}`} onClick={() => toggle('save')} aria-label="Save">
           <Icon name="save" size={20} fill={story.savedByMe} />
           <b>{story.savedCount}</b>
+        </button>
+        <button className={`act ${copied ? 'on' : ''}`} onClick={share} aria-label="Share">
+          <Icon name="share" size={20} />
+          {copied && <span>Link copied</span>}
         </button>
       </div>
       {error && <div className="error-note">{error}</div>}
