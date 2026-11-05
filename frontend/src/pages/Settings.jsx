@@ -38,6 +38,19 @@ export default function Settings() {
     e.preventDefault(); setError('')
     try { await api.patch('/me', { displayName: prof.displayName.trim(), city: prof.city.trim() || undefined, bio: prof.bio }); await refreshMe(); flash('Profile saved') } catch (err) { setError(err.message) }
   }
+  /** Phones open the share sheet; computers copy the link. */
+  async function invite() {
+    const url = window.location.origin
+    const text = 'Join me on Wahala: real stories from Nigerian youth. Learn from their mistakes, not yours.'
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Wahala', text, url }); return }
+    } catch (e) {
+      if (e?.name === 'AbortError') return
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); flash('Invite link copied. Paste it to your friends.') }
+    catch { window.prompt('Copy this and send it to your friends', `${text} ${url}`) }
+  }
+
   async function saveSettings(next) {
     setS(next); setError('')
     try { await api.put('/me/settings', next); flash('Saved') } catch (err) { setError(err.message) }
@@ -137,6 +150,7 @@ export default function Settings() {
       <div className="card form">
         <h3>Legal and safety</h3>
         <div className="row wrap">
+          <Link className="small-link" to="/about">About Wahala</Link>
           {isAdmin && <Link className="small-link" to="/admin">Admin: reports</Link>}
           <Link className="small-link" to="/terms">Terms</Link>
           <Link className="small-link" to="/privacy">Privacy</Link>
@@ -144,6 +158,12 @@ export default function Settings() {
           <Link className="small-link" to="/guidelines">Guidelines</Link>
           <Link className="small-link" to="/safety">Events and safety</Link>
         </div>
+      </div>
+
+      <div className="card form">
+        <h3>Invite friends</h3>
+        <p className="mu small-text">Know someone who would learn from these stories? Send them the link.</p>
+        <button className="btn" onClick={invite}>Invite friends</button>
       </div>
 
       <div className="card form">

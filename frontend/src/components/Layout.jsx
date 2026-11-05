@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { usePolling } from '../hooks'
 import { syncPush } from '../push'
 import Icon from './Icon.jsx'
+import Welcome from './Welcome.jsx'
 import { Avatar, Logo, LogoMark } from './ui.jsx'
 
 const NAV = [
@@ -77,6 +78,7 @@ export default function Layout() {
         )}
       </aside>
 
+      <Welcome />
       <main className="main">
         <header className="topbar">
           <Logo size={26} onClick={() => navigate('/')} />

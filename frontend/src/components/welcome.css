@@ -1,0 +1,7 @@
+.welcome { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 20px; background: rgba(8, 6, 20, .78); backdrop-filter: blur(4px); animation: wl-in .25s ease-out; }
+.welcome-card { width: 100%; max-width: 400px; border-radius: 26px; overflow: hidden; background: var(--s1); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.welcome-inner { display: flex; flex-direction: column; gap: 10px; padding: 26px 24px 18px; text-align: center; }
+.welcome-inner h2 { font-size: 28px; letter-spacing: -.02em; }
+.welcome-lines { margin: 4px 0 14px; color: var(--tx2); font-size: 16px; line-height: 1.7; }
+.welcome-skip { background: none; border: 0; color: var(--mu); font-size: 13px; padding: 8px; cursor: pointer; }
+@keyframes wl-in { from { opacity: 0; } to { opacity: 1; } }

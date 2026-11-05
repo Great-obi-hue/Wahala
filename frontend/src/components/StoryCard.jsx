@@ -20,6 +20,7 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
   const [pop, setPop] = useState(false)
   const [copied, setCopied] = useState(false)
   const [view, setView] = useState(false)
+  const [nudge, setNudge] = useState(false) // "share this lesson" prompt after saving
   const mine = me && story.author?.id === me.id
 
   const patch = (p) => onChange?.({ ...story, ...p })
@@ -37,6 +38,7 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
         if (kind === 'msm') patch({ mistakeSavedByMe: res.active, mistakeSavedMeCount: res.count })
         else patch({ savedByMe: res.active, savedCount: res.count })
       }
+      if (kind !== 'msm' && !on) setNudge(true)
     } catch (e) {
       setError(e.message)
       if (kind === 'msm') patch({ mistakeSavedByMe: on, mistakeSavedMeCount: story.mistakeSavedMeCount })
@@ -138,6 +140,13 @@ export default function StoryCard({ story, onChange, onDeleted, startOpen = fals
           {copied && <span>Link copied</span>}
         </button>
       </div>
+      {nudge && story.savedByMe && (
+        <div className="nudge">
+          <span>Know someone who might need this lesson?</span>
+          <button className="btn small" onClick={() => { share(); setNudge(false) }}>Share it with them</button>
+          <button className="icon-btn" aria-label="Dismiss" onClick={() => setNudge(false)}><Icon name="close" size={16} /></button>
+        </div>
+      )}
       {error && <div className="error-note">{error}</div>}
       {open && <Comments storyId={story.id} onCountChange={(d) => patch({ commentCount: Math.max(0, story.commentCount + d) })} />}
       {report && <ReportDialog targetType="STORY" targetId={story.id} onClose={() => setReport(false)} />}
