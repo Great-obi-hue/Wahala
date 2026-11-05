@@ -1,0 +1,7 @@
+.admin-report { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.admin-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.admin-top .mu { font-size: 12px; }
+.admin-preview { margin: 0; overflow-wrap: anywhere; }
+.admin-details { margin: 0; font-size: 13px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-actions .danger { background: #B4331A; color: #fff; }

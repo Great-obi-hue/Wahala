@@ -22,11 +22,13 @@ export default function Settings() {
   const [blocked, setBlocked] = useState([])
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     if (!me) return
     api.get('/me/settings').then(setS).catch((e) => setError(e.message))
     api.get('/me/blocks').then(setBlocked).catch(() => {})
+    api.get('/admin/me').then((r) => setIsAdmin(!!r.admin)).catch(() => {})
   }, [me?.id])
 
   if (!me) return <Empty title="Log in to open settings"><Link className="btn" to="/login">Log in</Link></Empty>
@@ -135,6 +137,7 @@ export default function Settings() {
       <div className="card form">
         <h3>Legal and safety</h3>
         <div className="row wrap">
+          {isAdmin && <Link className="small-link" to="/admin">Admin: reports</Link>}
           <Link className="small-link" to="/terms">Terms</Link>
           <Link className="small-link" to="/privacy">Privacy</Link>
           <Link className="small-link" to="/public-data">What others can see</Link>

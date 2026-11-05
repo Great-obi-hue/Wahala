@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import './lightbox.css'
 
-/** Cloudinary: ask for the file as a download. Other hosts: unchanged. */
+/** Cloudinary: ask for the file as a download (fallback). Other hosts: unchanged. */
 function downloadUrl(url) {
   return url.includes('/upload/') ? url.replace('/upload/', '/upload/fl_attachment/') : url
+}
+
+function fileName(url) {
+  const last = url.split('?')[0].split('/').pop() || 'wahala-photo'
+  return /\.(jpe?g|png|webp|gif)$/i.test(last) ? last : `wahala-${last}.jpg`
 }
 
 /**
@@ -18,6 +23,7 @@ export default function Lightbox({ src, type = 'image', download = false, onClos
   const drag = useRef(null)
   const pinch = useRef(null)
   const last = useRef(0)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const key = (e) => e.key === 'Escape' && onClose()
@@ -58,14 +64,38 @@ export default function Lightbox({ src, type = 'image', download = false, onClos
   }
   function te() { pinch.current = null; drag.current = null }
 
+  /** Saves the picture to the phone/computer without leaving the app. */
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    try {
+      const blob = await (await fetch(src)).blob()
+      const file = new File([blob], fileName(src), { type: blob.type || 'image/jpeg' })
+      // Phones: the share sheet has "Save Image". Computers: a normal download.
+      if (navigator.canShare?.({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+        await navigator.share({ files: [file] })
+      } else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = file.name
+        document.body.appendChild(a); a.click(); a.remove()
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') window.open(downloadUrl(src), '_blank', 'noopener') // last resort
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const isVideo = type === 'video'
   return (
     <div className="lb" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lb-bar" onClick={(e) => e.stopPropagation()}>
         {download && (
-          <a className="lb-btn" href={downloadUrl(src)} download target="_blank" rel="noopener noreferrer" aria-label="Download">
+          <button className="lb-btn" onClick={save} disabled={saving} aria-label="Download" style={{ opacity: saving ? .6 : 1 }}>
             <Icon name="download" size={20} />
-          </a>
+          </button>
         )}
         <button className="lb-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
       </div>

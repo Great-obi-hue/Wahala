@@ -15,6 +15,7 @@ import Notifications from './pages/Notifications.jsx'
 import Profile from './pages/Profile.jsx'
 import StoryPage from './pages/StoryPage.jsx'
 import Ideas from './pages/Ideas.jsx'
+import Admin from './pages/Admin.jsx'
 import Settings from './pages/Settings.jsx'
 import Login from './pages/Login.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/u/:id" element={<Profile />} />
         <Route path="/me" element={<Profile self />} />
         <Route path="/ideas" element={<Ideas />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/story/:id" element={<StoryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
