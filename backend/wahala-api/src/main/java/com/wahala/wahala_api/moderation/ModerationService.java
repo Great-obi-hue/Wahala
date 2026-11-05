@@ -69,9 +69,10 @@ public class ModerationService {
         jdbc.sql("UPDATE " + table + " SET hidden = :h WHERE id = :id").param("h", hidden).param("id", id).update();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ReportResponse> open(String status, int limit) {
         String st = (status == null || status.isBlank()) ? "OPEN" : status.toUpperCase();
+        if (st.equals("OPEN")) clearOrphans();
         return jdbc.sql("""
                 SELECT r.id, r.target_type, r.target_id, r.reason, r.details, r.status, r.created_at, r.reporter_id,
                   (SELECT COUNT(*) FROM reports x WHERE x.target_type = r.target_type AND x.target_id = r.target_id) AS n,
@@ -88,6 +89,21 @@ public class ModerationService {
                         uuid(rs, "target_id"), rs.getString("reason"), rs.getString("details"),
                         rs.getString("status"), ts(rs, "created_at"), uuid(rs, "reporter_id"),
                         rs.getLong("n"), rs.getString("preview"))).list();
+    }
+
+    /** Open reports whose story, comment, message, event or user was deleted since are closed automatically. */
+    private void clearOrphans() {
+        jdbc.sql("""
+                UPDATE reports r SET status = 'DISMISSED'
+                WHERE r.status = 'OPEN' AND NOT EXISTS (
+                  SELECT 1 FROM (
+                    SELECT 'STORY' AS t, id FROM stories
+                    UNION ALL SELECT 'COMMENT', id FROM comments
+                    UNION ALL SELECT 'MESSAGE', id FROM messages
+                    UNION ALL SELECT 'EVENT', id FROM events
+                    UNION ALL SELECT 'USER', id FROM users
+                  ) x WHERE x.t = r.target_type AND x.id = r.target_id)
+                """).update();
     }
 
     /** Closes every open report on the same thing. takeDown removes it; suspendUser also suspends its author. */
