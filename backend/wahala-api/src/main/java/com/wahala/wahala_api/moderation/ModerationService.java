@@ -30,7 +30,8 @@ public class ModerationService {
                                 @NotBlank String reason, @Size(max = 500) String details) {}
 
     public record ReportResponse(UUID id, String targetType, UUID targetId, String reason, String details,
-                                 String status, Instant createdAt, UUID reporterId, long reportsOnTarget) {}
+                                 String status, Instant createdAt, UUID reporterId, long reportsOnTarget,
+                                 String preview) {}
 
     public record ResolveRequest(boolean takeDown, boolean suspendUser) {}
 
@@ -73,13 +74,20 @@ public class ModerationService {
         String st = (status == null || status.isBlank()) ? "OPEN" : status.toUpperCase();
         return jdbc.sql("""
                 SELECT r.id, r.target_type, r.target_id, r.reason, r.details, r.status, r.created_at, r.reporter_id,
-                  (SELECT COUNT(*) FROM reports x WHERE x.target_type = r.target_type AND x.target_id = r.target_id) AS n
+                  (SELECT COUNT(*) FROM reports x WHERE x.target_type = r.target_type AND x.target_id = r.target_id) AS n,
+                  CASE r.target_type
+                    WHEN 'STORY' THEN (SELECT body FROM stories WHERE id = r.target_id)
+                    WHEN 'COMMENT' THEN (SELECT body FROM comments WHERE id = r.target_id)
+                    WHEN 'MESSAGE' THEN (SELECT body FROM messages WHERE id = r.target_id)
+                    WHEN 'EVENT' THEN (SELECT title FROM events WHERE id = r.target_id)
+                    WHEN 'USER' THEN (SELECT display_name FROM users WHERE id = r.target_id)
+                  END AS preview
                 FROM reports r WHERE r.status = :s ORDER BY n DESC, r.created_at LIMIT :l
                 """).param("s", st).param("l", Math.min(Math.max(limit, 1), 200))
                 .query((rs, i) -> new ReportResponse(uuid(rs, "id"), rs.getString("target_type"),
                         uuid(rs, "target_id"), rs.getString("reason"), rs.getString("details"),
                         rs.getString("status"), ts(rs, "created_at"), uuid(rs, "reporter_id"),
-                        rs.getLong("n"))).list();
+                        rs.getLong("n"), rs.getString("preview"))).list();
     }
 
     /** Closes every open report on the same thing. takeDown removes it; suspendUser also suspends its author. */

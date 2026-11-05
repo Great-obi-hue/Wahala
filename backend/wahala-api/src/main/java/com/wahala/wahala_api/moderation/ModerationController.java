@@ -33,6 +33,17 @@ public class ModerationController {
 
     // ---- admin only ----
 
+    /** Lets the app know whether to show admin tools. Never errors: signed-out or normal users get false. */
+    @GetMapping("/admin/me")
+    public java.util.Map<String, Boolean> adminMe() {
+        try {
+            current.requireAdmin();
+            return java.util.Map.of("admin", true);
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            return java.util.Map.of("admin", false);
+        }
+    }
+
     @GetMapping("/admin/reports")
     public List<ReportResponse> reports(@RequestParam(defaultValue = "OPEN") String status,
                                         @RequestParam(defaultValue = "50") int limit) {
