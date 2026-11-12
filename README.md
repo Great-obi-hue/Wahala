@@ -39,7 +39,6 @@ Young Nigerians share short, real stories about what happened to them: a hustle 
 Wahala/
   backend/wahala-api/   Spring Boot API (package com.wahala.wahala_api)
   frontend/             React PWA
-  docs/                 ERD, wireframes, notes
 ```
 
 ## Getting started
