@@ -14,7 +14,7 @@ export default function Feed() {
           <button key={c.id} className={`pill ${lesson === c.id ? 'on' : ''}`} onClick={() => setLesson(c.id)}>{c.label}</button>
         ))}
       </div>
-      {lesson === '' && (
+      {/* {lesson === '' && (
         <Link to="/about" className="pinned">
           <Ankara height={12} />
           <div className="pinned-body">
@@ -23,7 +23,7 @@ export default function Feed() {
             <span className="mu">Have you ever made a mistake you wish someone had warned you about? Read our story.</span>
           </div>
         </Link>
-      )}
+      )} */}
       <StoryList path="/stories" params={{ lesson }} live />
     </>
   )
